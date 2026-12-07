@@ -86,21 +86,106 @@
 */
 
 // ===== Ваш код =====
+using Shop;
 
 Console.OutputEncoding = System.Text.Encoding.UTF8;
-Console.InputEncoding = System.Text.Encoding.UTF8;
+Console.InputEncoding = System.Text.Encoding.Unicode;
 
+//РІВЕНЬ 1.
+Product[] products = new Product[2];
+
+for (int i = 0; i < 2; ++i)
+{
+    products[i] = ReadProduct(i + 1);
+}
+
+decimal revenue = 0;
+for (int i = 0; i < 2; ++i)
+{
+    revenue += Checkout(products[i], 4);
+    revenue += Checkout(products[i], 6);
+}
+products[0].Restock(10);
+
+Console.WriteLine($"Виручка: {revenue} грн");
+products[0].PrintInfo();
+products[1].PrintInfo();
+
+//РІВЕНЬ 2.
+Product headphones = new Product("Навушники", 2000);
+User olena = new User("Олена");
+olena.TopUp(5000);
+headphones.ApplyDiscount("BLACKFRIDAY");
+Console.WriteLine(olena.Buy(headphones) ? "Покупка успішна" : "Покупку відхилено");
+Console.WriteLine(olena.Buy(headphones, quantity: 2) ? "Покупка успішна" : "Покупку відхилено");
+olena.PrintInfo();
+headphones.PrintInfo();
+
+
+Product ReadProduct(int number)
+{
+    string name;
+    int price, quantity;
+    Console.WriteLine($"Ведите название {number} товара: ");
+    name = Console.ReadLine() ?? "";
+    Console.WriteLine($"Ведите цену товара: ");
+    price = int.Parse(Console.ReadLine() ?? "");
+    Console.WriteLine($"Ведите остаток товара: ");
+    quantity = int.Parse(Console.ReadLine() ?? "");
+    return new Product(name, price, quantity);
+}
+
+decimal Checkout(Product product, int quantity)
+{
+    if (product.Sell(quantity))
+    {
+        decimal total = product.GetPrice() * quantity;
+        Console.WriteLine($"Продано: {product.GetName()} x{quantity} = {total} грн");
+        return total;
+    }
+    else
+    {
+        Console.WriteLine($"Недостатньо на складі: {product.GetName()}(є {product.GetStock()}, потрібно {quantity})");
+        return 0;
+    }
+}
+
+//1.Клас User використовує Product без жодного using, а в Program.cs без using Shop; програма не скомпілюється.Чому так?
+//       Як ще можна звернутися до Product у Program.cs без using?
+//    2. Поле soldCount ніде не ініціалізоване, і програма працює. А локальна змінна без значення не компілюється. Чому з полем так
+//       можна? Що станеться, якщо в конструкторі замість this.name = name; написати name = name;?
+//    3. (Рівень 2) У якому порядку виконуються конструктори, коли створюємо new User("Олена") ? Навіщо : this(...), якщо можна просто
+//       скопіювати присвоєння полів у другий конструктор?
+//    4. (Рівень 2) Що саме передає User.Buy у product.RegisterBuyer(this)? Чому поле lastBuyer має тип User?, і що виведе PrintInfo
+//       для товару, який ще ніхто не купував?
 
 
 /*
     ВІДПОВІДІ НА ЧАСТИНУ «ПОЯСНИ»
 
-    1.
+    1. Клас User використовує Product без жодного using, а в Program.cs без using Shop; програма не скомпілюється.Чому так?
+       Як ще можна звернутися до Product у Program.cs без using?
 
-    2.
+    User и Product принадлежат одному namespace Shop. А Program.cs к нему не относится, поэтому Shop нужно подключать через using
+    Если в Program.cs сделать namespace Shop, можно будет убрать using
 
-    3.
+    2. Поле soldCount ніде не ініціалізоване, і програма працює. А локальна змінна без значення не компілюється. Чому з полем так
+       можна? Що станеться, якщо в конструкторі замість this.name = name; написати name = name;?
 
-    4.
+    Поля автоматически заполняются значениями по умолчанию, поэтому компилируются.
+    name = name;  -  значение поля останется null
+        
+    3. (Рівень 2) У якому порядку виконуються конструктори, коли створюємо new User("Олена") ? Навіщо : this(...), якщо можна просто
+       скопіювати присвоєння полів у другий конструктор?
+
+    Вызовется и выполнится конструктор User(string name, decimal balance), после этого завершится конструктор User(string name)
+    this(...), чтобы не повторяться и не нарушать логику программы
+
+    4. (Рівень 2) Що саме передає User.Buy у product.RegisterBuyer(this)? Чому поле lastBuyer має тип User?, і що виведе PrintInfo
+       для товару, який ще ніхто не купував?
+
+    User.Buy передаёт в product.RegisterBuyer(this) ссылку на текущий объект
+    Поле lastBuyer имеет тип User?, потому что сначала у товара нет покупателя и lastBuyer хранит null, поэтому он NULLABLE-ссылка
+    Для товара, который никто не покупал PrintInfo выведет " останній покупець: ще не купували" 
 
 */
